@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="汉语心医">
+<meta name="theme-color" content="#c0392b">
+<title>汉语心医学习</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+Thai:wght@300;400;600&family=DM+Mono:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #c0392b; --paper: #faf7f2; --white: #ffffff;
+  --ink: #1a1410; --muted: #9a8f82; --border: #e0d8cc;
+  --sage: #4a7a5c; --gold: #b5892a;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font-family: 'Noto Sans Thai', sans-serif; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding-top: var(--safe-top); }
+.topbar { background: var(--red); color: white; padding: 12px 20px 10px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; box-shadow: 0 2px 8px rgba(192,57,43,0.3); }
+.topbar-title { font-family: 'Noto Serif SC', serif; font-size: 20px; }
+.topbar-sub { font-size: 10px; opacity: 0.8; margin-top: 2px; }
+.topbar-heart { font-size: 22px; animation: beat 2s ease infinite; }
+@keyframes beat { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+#page { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(72px + var(--safe-bot)); }
+.bottomnav { position: fixed; bottom: 0; left: 0; right: 0; padding-bottom: var(--safe-bot); background: var(--white); border-top: 1px solid var(--border); display: flex; box-shadow: 0 -4px 20px rgba(0,0,0,0.08); z-index: 100; }
+.nav-btn { flex: 1; border: none; background: none; cursor: pointer; padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: inherit; color: var(--muted); }
+.nav-btn.active { color: var(--red); }
+.nav-btn .ni { font-size: 22px; } .nav-btn .nl { font-size: 10px; font-weight: 600; }
+.section { display: none; } .section.active { display: block; }
+
+/* PHRASES */
+.cat-header { display: flex; align-items: center; gap: 10px; padding: 14px 20px; background: var(--white); border-bottom: 1px solid var(--border); cursor: pointer; }
+.cat-emoji { font-size: 22px; } .cat-info { flex: 1; }
+.cat-name { font-size: 15px; font-weight: 600; } .cat-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.cat-arrow { font-size: 20px; color: var(--muted); transition: transform 0.2s; }
+.cat-header.open .cat-arrow { transform: rotate(90deg); }
+.cat-body { display: none; background: var(--paper); } .cat-body.open { display: block; }
+.phrase-card { margin: 8px 12px; background: var(--white); border-radius: 14px; padding: 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+.phrase-zh { font-family: 'Noto Serif SC', serif; font-size: 24px; color: var(--ink); line-height: 1.3; margin-bottom: 4px; }
+.phrase-py { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--red); font-style: italic; margin-bottom: 5px; }
+.phrase-th { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
+.card-btns { display: flex; gap: 8px; }
+.cbtn { flex: 1; padding: 11px 8px; border-radius: 10px; border: none; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.15s; }
+.cbtn-play { background: var(--red); color: white; }
+.cbtn-play:active { background: #a93226; } .cbtn-play.playing { background: #e74c3c; }
+.cbtn-mic { background: var(--paper); color: var(--ink); border: 1.5px solid var(--border); }
+.cbtn-mic.recording { background: var(--sage); color: white; border-color: var(--sage); animation: pulse 1s infinite; }
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}
+.mic-status { margin-top: 8px; font-size: 12px; color: var(--muted); min-height: 18px; font-style: italic; }
+.mic-status.ok { color: var(--sage); font-style: normal; font-weight: 600; }
+.mic-status.fail { color: var(--red); font-style: normal; }
+
+/* DRILL */
+#sec-drill { padding: 20px 16px 16px; }
+.drill-progress { display: flex; gap: 4px; margin-bottom: 20px; }
+.dp { flex: 1; height: 3px; border-radius: 2px; background: var(--border); }
+.dp.done { background: var(--sage); } .dp.cur { background: var(--red); }
+.drill-main { text-align: center; padding: 28px 0 20px; }
+.d-cat { font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 14px; }
+.d-zh { font-family: 'Noto Serif SC', serif; font-size: 68px; color: var(--ink); line-height: 1; margin-bottom: 14px; }
+.d-py { font-family: 'DM Mono', monospace; font-size: 18px; color: var(--red); font-style: italic; margin-bottom: 6px; }
+.d-th { font-size: 15px; color: var(--muted); }
+.waveform { display: flex; align-items: center; justify-content: center; gap: 4px; height: 36px; margin: 14px 0; }
+.wb { width: 4px; border-radius: 4px; background: var(--sage); height: 5px; }
+.waveform.active .wb { animation: wv 0.5s ease-in-out infinite; }
+.wb:nth-child(1){animation-delay:0s}.wb:nth-child(2){animation-delay:.07s}.wb:nth-child(3){animation-delay:.14s}.wb:nth-child(4){animation-delay:.21s}
+.wb:nth-child(5){animation-delay:.28s}.wb:nth-child(6){animation-delay:.21s}.wb:nth-child(7){animation-delay:.14s}.wb:nth-child(8){animation-delay:.07s}
+@keyframes wv{0%,100%{height:4px;opacity:0.4}50%{height:26px;opacity:1}}
+.d-feedback { font-size: 14px; color: var(--muted); min-height: 42px; line-height: 1.5; text-align: center; padding: 0 8px; }
+.d-feedback.ok { color: var(--sage); font-weight: 600; } .d-feedback.fail { color: var(--red); }
+.drill-actions { display: flex; gap: 10px; margin-top: 16px; }
+.d-btn-listen { flex: 1; padding: 15px; border-radius: 14px; background: var(--red); color: white; border: none; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.d-btn-listen:active { background: #a93226; } .d-btn-listen.playing { background: #e74c3c; }
+.d-btn-mic { flex: 1; padding: 15px; border-radius: 14px; background: var(--paper); color: var(--sage); border: 2px solid var(--sage); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.d-btn-mic.recording { background: var(--sage); color: white; animation: pulse 1s infinite; }
+.drill-nav-row { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.d-arrow { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--border); background: var(--white); font-size: 20px; cursor: pointer; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.d-arrow:active { background: var(--red); color: white; border-color: var(--red); }
+.d-ctr { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--muted); }
+
+/* TONES */
+.tones-wrap { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.tone-card { background: var(--white); border-radius: 14px; padding: 18px; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
+.tone-left { text-align: center; min-width: 60px; }
+.tone-sym { font-family: 'DM Mono', monospace; font-size: 36px; color: var(--red); line-height: 1; }
+.tone-num { font-size: 10px; letter-spacing: 1px; color: var(--muted); margin-top: 3px; }
+.tone-right { flex: 1; }
+.tone-zh { font-family: 'Noto Serif SC', serif; font-size: 22px; color: var(--ink); margin-bottom: 3px; }
+.tone-th { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.tone-desc { font-size: 12px; color: var(--gold); font-style: italic; }
+.tone-play { width: 44px; height: 44px; border-radius: 50%; background: var(--red); color: white; border: none; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+.tone-play:active { background: #a93226; } .tone-play.playing { background: #e74c3c; }
+
+#toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(10px); background: rgba(26,20,16,0.88); color: white; padding: 10px 18px; border-radius: 20px; font-size: 13px; opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; z-index: 200; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div><div class="topbar-title">汉语心医学习</div><div class="topbar-sub">ภาษาจีนสำหรับหมอหัวใจ</div></div>
+    <div class="topbar-heart">🫀</div>
+  </div>
+  <div id="page">
+    <div id="sec-phrases" class="section active"><div id="phrase-list"></div></div>
+    <div id="sec-drill" class="section">
+      <div class="drill-progress" id="d-prog"></div>
+      <div class="drill-main">
+        <div class="d-cat" id="d-cat"></div>
+        <div class="d-zh" id="d-zh"></div>
+        <div class="d-py" id="d-py"></div>
+        <div class="d-th" id="d-th"></div>
+      </div>
+      <div class="waveform" id="d-wave">
+        <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+        <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+      </div>
+      <div class="d-feedback" id="d-fb">กด ▶ ฟังก่อน แล้วลองพูดตาม</div>
+      <div class="drill-actions">
+        <button class="d-btn-listen" id="d-btn-listen">▶ ฟัง</button>
+        <button class="d-btn-mic" id="d-btn-mic">🎤 พูด</button>
+      </div>
+      <div class="drill-nav-row">
+        <button class="d-arrow" id="d-prev">‹</button>
+        <div class="d-ctr" id="d-ctr"></div>
+        <button class="d-arrow" id="d-next">›</button>
+      </div>
+    </div>
+    <div id="sec-tones" class="section"><div class="tones-wrap" id="tone-list"></div></div>
+  </div>
+  <nav class="bottomnav">
+    <button class="nav-btn active" id="nav-phrases"><span class="ni">📖</span><span class="nl">ประโยค</span></button>
+    <button class="nav-btn" id="nav-drill"><span class="ni">🎤</span><span class="nl">ฝึกพูด</span></button>
+    <button class="nav-btn" id="nav-tones"><span class="ni">🎵</span><span class="nl">วรรณยุกต์</span></button>
+  </nav>
+</div>
+<div id="toast"></div>
+
+<script>
+var cats = [
+  { icon:'🏥', name:'ทักทายและแนะนำตัว', sub:'你好 / 自我介绍', phrases:[
+    {zh:'您好！我是心脏科医生。', py:'nín hǎo! wǒ shì xīnzàngkē yīshēng.', th:'สวัสดีครับ/ค่ะ ผมเป็นแพทย์โรคหัวใจ'},
+    {zh:'请坐，不要紧张。', py:'qǐng zuò, bùyào jǐnzhāng.', th:'กรุณานั่งก่อน ไม่ต้องกังวล'},
+    {zh:'您今年多大了？', py:'nín jīnnián duō dà le?', th:'คุณอายุเท่าไหร่แล้ว?'},
+    {zh:'请问您叫什么名字？', py:'qǐngwèn nín jiào shénme míngzi?', th:'ขอทราบชื่อของคุณได้ไหม?'},
+  ]},
+  { icon:'💗', name:'อาการโรคหัวใจ', sub:'心脏症状', phrases:[
+    {zh:'你胸口痛吗？', py:'nǐ xiōngkǒu tòng ma?', th:'คุณเจ็บหน้าอกไหม?'},
+    {zh:'心跳快还是慢？', py:'xīntiào kuài háishi màn?', th:'หัวใจเต้นเร็วหรือช้า?'},
+    {zh:'你有没有喘不过气？', py:'nǐ yǒuméiyǒu chuǎn bùguò qì?', th:'มีอาการหายใจไม่ออกไหม?'},
+    {zh:'脚有没有水肿？', py:'jiǎo yǒuméiyǒu shuǐzhǒng?', th:'เท้าบวมน้ำไหม?'},
+    {zh:'头晕吗？会不会昏倒过？', py:'tóuyūn ma? huì bùhuì hūndǎo guò?', th:'วิงเวียนศีรษะไหม? เคยเป็นลมไหม?'},
+  ]},
+  { icon:'💊', name:'การสั่งยาและรักษา', sub:'用药和治疗', phrases:[
+    {zh:'这个药一天吃三次。', py:'zhège yào yītiān chī sān cì.', th:'ยานี้กินวันละ 3 ครั้ง'},
+    {zh:'饭后服用。', py:'fànhòu fúyòng.', th:'กินหลังอาหาร'},
+    {zh:'你有药物过敏吗？', py:'nǐ yǒu yàowù guòmǐn ma?', th:'คุณแพ้ยาอะไรไหม?'},
+    {zh:'先做心电图检查。', py:'xiān zuò xīndiàntú jiǎnchá.', th:'ตรวจคลื่นไฟฟ้าหัวใจก่อน'},
+    {zh:'需要手术。', py:'xūyào shǒushù.', th:'จำเป็นต้องผ่าตัด'},
+  ]},
+  { icon:'📊', name:'การตรวจและวัดผล', sub:'血压和检查', phrases:[
+    {zh:'你的血压有点高。', py:'nǐ de xuèyā yǒudiǎn gāo.', th:'ความดันโลหิตของคุณค่อนข้างสูง'},
+    {zh:'请深呼吸。', py:'qǐng shēn hūxī.', th:'กรุณาหายใจเข้าลึกๆ'},
+    {zh:'心跳正常。', py:'xīntiào zhèngcháng.', th:'หัวใจเต้นปกติ'},
+    {zh:'需要抽血检查。', py:'xūyào chōuxuè jiǎnchá.', th:'ต้องเจาะเลือดตรวจ'},
+    {zh:'下周来复诊。', py:'xià zhōu lái fùzhěn.', th:'สัปดาห์หน้ามาติดตามผล'},
+  ]},
+  { icon:'🍎', name:'คำแนะนำสุขภาพ', sub:'健康建议', phrases:[
+    {zh:'要少吃盐，减少油腻的食物。', py:'yào shǎo chī yán, jiǎnshǎo yóunì de shíwù.', th:'ควรกินเกลือน้อยลง ลดอาหารมัน'},
+    {zh:'每天运动三十分钟。', py:'měitiān yùndòng sānshí fēnzhōng.', th:'ออกกำลังกายวันละ 30 นาที'},
+    {zh:'戒烟对心脏有好处。', py:'jièyān duì xīnzàng yǒu hǎochu.', th:'การเลิกบุหรี่ดีต่อหัวใจ'},
+    {zh:'要注意休息，减少压力。', py:'yào zhùyì xiūxi, jiǎnshǎo yālì.', th:'พักผ่อนให้เพียงพอ ลดความเครียด'},
+  ]},
+  { icon:'☕', name:'ชีวิตประจำวัน', sub:'日常生活', phrases:[
+    {zh:'今天工作怎么样？', py:'jīntiān gōngzuò zěnme yàng?', th:'วันนี้งานเป็นยังไงบ้าง?'},
+    {zh:'我今天很累。', py:'wǒ jīntiān hěn lèi.', th:'วันนี้เหนื่อยมาก'},
+    {zh:'谢谢你的帮助。', py:'xièxie nǐ de bāngzhù.', th:'ขอบคุณสำหรับความช่วยเหลือ'},
+    {zh:'请再说一遍。', py:'qǐng zài shuō yībiàn.', th:'กรุณาพูดอีกครั้งได้ไหม?'},
+    {zh:'我不太明白。', py:'wǒ bù tài míngbai.', th:'ผม/หนูไม่ค่อยเข้าใจ'},
+  ]},
+];
+
+var drillWords = [
+  {zh:'心脏', py:'xīn zàng', th:'หัวใจ', cat:'อวัยวะ'},
+  {zh:'血压', py:'xuè yā', th:'ความดันโลหิต', cat:'การวัด'},
+  {zh:'心跳', py:'xīn tiào', th:'การเต้นของหัวใจ', cat:'การวัด'},
+  {zh:'医生', py:'yī shēng', th:'แพทย์', cat:'บุคลากร'},
+  {zh:'病人', py:'bìng rén', th:'ผู้ป่วย', cat:'บุคลากร'},
+  {zh:'药', py:'yào', th:'ยา', cat:'การรักษา'},
+  {zh:'手术', py:'shǒu shù', th:'การผ่าตัด', cat:'การรักษา'},
+  {zh:'疼痛', py:'téng tòng', th:'ความเจ็บปวด', cat:'อาการ'},
+  {zh:'心脏病', py:'xīn zàng bìng', th:'โรคหัวใจ', cat:'โรค'},
+  {zh:'谢谢', py:'xiè xie', th:'ขอบคุณ', cat:'มารยาท'},
+  {zh:'您好', py:'nín hǎo', th:'สวัสดี (สุภาพ)', cat:'มารยาท'},
+  {zh:'没关系', py:'méi guān xi', th:'ไม่เป็นไร', cat:'มารยาท'},
+];
+
+var toneData = [
+  {sym:'ā', num:'เสียงที่ 1', zh:'心 (xīn)', th:'หัวใจ', desc:'เสียงสูง คงที่ ยาว', tts:'心'},
+  {sym:'á', num:'เสียงที่ 2', zh:'人 (rén)', th:'คน', desc:'เสียงขึ้น เหมือนถาม', tts:'人'},
+  {sym:'ǎ', num:'เสียงที่ 3', zh:'你好 (nǐhǎo)', th:'สวัสดี', desc:'เสียงลง-ขึ้น', tts:'你好'},
+  {sym:'à', num:'เสียงที่ 4', zh:'痛 (tòng)', th:'เจ็บปวด', desc:'เสียงลง แข็ง สั้น', tts:'痛'},
+];
+
+// ── TTS ──────────────────────────────────────────────────────
+function getBestZhVoice() {
+  var vs = window.speechSynthesis.getVoices();
+  var found = null;
+  vs.forEach(function(v) {
+    if (!found && v.lang === 'zh-CN' && /Xiaoxiao|Yunxi|Microsoft/i.test(v.name)) found = v;
+  });
+  if (!found) vs.forEach(function(v) { if (!found && v.lang === 'zh-CN' && /Google/i.test(v.name)) found = v; });
+  if (!found) vs.forEach(function(v) { if (!found && v.lang === 'zh-CN') found = v; });
+  if (!found) vs.forEach(function(v) { if (!found && v.lang.indexOf('zh') === 0) found = v; });
+  return found;
+}
+
+function speakZh(text, btn) {
+  try {
+    if (!window.speechSynthesis) { showToast('เบราว์เซอร์ไม่รองรับ TTS'); return; }
+    window.speechSynthesis.cancel();
+    document.querySelectorAll('.cbtn-play.playing,.d-btn-listen.playing,.tone-play.playing').forEach(function(b) {
+      b.classList.remove('playing');
+    });
+    var utt = new SpeechSynthesisUtterance(text);
+    utt.lang = 'zh-CN';
+    utt.rate = 0.82;
+    utt.pitch = 1;
+    var voice = getBestZhVoice();
+    if (voice) utt.voice = voice;
+    if (btn) btn.classList.add('playing');
+    utt.onend = function() { if (btn) btn.classList.remove('playing'); };
+    utt.onerror = function() { if (btn) btn.classList.remove('playing'); };
+    window.speechSynthesis.speak(utt);
+  } catch(e) { showToast('เกิดข้อผิดพลาด: ' + e.message); }
+}
+
+if (window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = function() { window.speechSynthesis.getVoices(); };
+}
+
+// ── SPEECH RECOGNITION ───────────────────────────────────────
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+var activeRec = null;
+
+function doRecognize(targetZh, micBtn, statusEl) {
+  if (!SR) {
+    statusEl.textContent = '⚠️ Safari ไม่รองรับ ใช้ Chrome บน Android';
+    statusEl.className = 'mic-status fail';
+    return;
+  }
+  if (activeRec) { try { activeRec.stop(); } catch(e){} activeRec = null; return; }
+  micBtn.classList.add('recording');
+  micBtn.textContent = '⏹ หยุด';
+  statusEl.className = 'mic-status';
+  statusEl.textContent = '🎤 กำลังฟัง...';
+  var r = new SR();
+  r.lang = 'zh-CN'; r.interimResults = false; r.maxAlternatives = 5;
+  activeRec = r;
+  r.onresult = function(e) {
+    var alts = [];
+    for (var i = 0; i < e.results[0].length; i++) alts.push(e.results[0][i].transcript.replace(/[\s。，？！、]/g,''));
+    var tgt = targetZh.replace(/[\s。，？！、]/g,'');
+    var ok = false;
+    alts.forEach(function(a) { if (a===tgt || a.indexOf(tgt)>=0 || tgt.indexOf(a)>=0) ok=true; });
+    micBtn.classList.remove('recording'); micBtn.textContent='🎤 พูด'; activeRec=null;
+    statusEl.className = 'mic-status ' + (ok ? 'ok' : 'fail');
+    statusEl.textContent = ok ? '✓ ถูกต้อง! 太好了！' : '✗ ได้ยินว่า: "' + (alts[0]||'?') + '" — ลองใหม่';
+  };
+  r.onerror = function(e) {
+    micBtn.classList.remove('recording'); micBtn.textContent='🎤 พูด'; activeRec=null;
+    statusEl.className='mic-status fail';
+    statusEl.textContent = e.error==='no-speech' ? '⚠️ ไม่ได้ยินเสียง ลองใหม่' : '⚠️ '+e.error;
+  };
+  r.onend = function() { micBtn.classList.remove('recording'); if(micBtn.textContent==='⏹ หยุด') micBtn.textContent='🎤 พูด'; activeRec=null; };
+  try { r.start(); } catch(e) { showToast('ไม่สามารถเปิด Mic ได้'); activeRec=null; }
+}
+
+// ── BUILD PHRASES ─────────────────────────────────────────────
+var phraseList = document.getElementById('phrase-list');
+cats.forEach(function(cat) {
+  var wrap = document.createElement('div');
+  var head = document.createElement('div');
+  head.className = 'cat-header';
+  var info = document.createElement('div');
+  info.className = 'cat-info';
+  info.innerHTML = '<div class="cat-name">' + cat.name + '</div><div class="cat-sub">' + cat.sub + '</div>';
+  var arrow = document.createElement('span');
+  arrow.className = 'cat-arrow'; arrow.textContent = '›';
+  head.innerHTML = '<span class="cat-emoji">' + cat.icon + '</span>';
+  head.appendChild(info); head.appendChild(arrow);
+  var body = document.createElement('div');
+  body.className = 'cat-body';
+  head.addEventListener('click', function() { head.classList.toggle('open'); body.classList.toggle('open'); });
+  cat.phrases.forEach(function(p) {
+    var card = document.createElement('div');
+    card.className = 'phrase-card';
+    var zh = document.createElement('div'); zh.className='phrase-zh'; zh.textContent=p.zh;
+    var py = document.createElement('div'); py.className='phrase-py'; py.textContent=p.py;
+    var th = document.createElement('div'); th.className='phrase-th'; th.textContent=p.th;
+    var btns = document.createElement('div'); btns.className='card-btns';
+    var pb = document.createElement('button'); pb.className='cbtn cbtn-play'; pb.textContent='🔊 ฟัง';
+    var mb = document.createElement('button'); mb.className='cbtn cbtn-mic'; mb.textContent='🎤 พูด';
+    var st = document.createElement('div'); st.className='mic-status';
+    (function(text,b){ pb.addEventListener('click',function(){ speakZh(text,b); }); })(p.zh,pb);
+    (function(text,b,s){ mb.addEventListener('click',function(){ doRecognize(text,b,s); }); })(p.zh,mb,st);
+    btns.appendChild(pb); btns.appendChild(mb);
+    card.appendChild(zh); card.appendChild(py); card.appendChild(th); card.appendChild(btns); card.appendChild(st);
+    body.appendChild(card);
+  });
+  wrap.appendChild(head); wrap.appendChild(body);
+  phraseList.appendChild(wrap);
+});
+
+// ── DRILL ─────────────────────────────────────────────────────
+var dIdx = 0, drillRec = null;
+function renderDrill() {
+  var w = drillWords[dIdx];
+  document.getElementById('d-cat').textContent = w.cat;
+  document.getElementById('d-zh').textContent = w.zh;
+  document.getElementById('d-py').textContent = w.py;
+  document.getElementById('d-th').textContent = w.th;
+  document.getElementById('d-ctr').textContent = (dIdx+1)+' / '+drillWords.length;
+  document.getElementById('d-fb').textContent='กด ▶ ฟังก่อน แล้วลองพูดตาม';
+  document.getElementById('d-fb').className='d-feedback';
+  document.getElementById('d-wave').classList.remove('active');
+  var mb=document.getElementById('d-btn-mic'); mb.classList.remove('recording'); mb.textContent='🎤 พูด';
+  document.getElementById('d-prog').innerHTML=drillWords.map(function(_,i){
+    return '<div class="dp '+(i<dIdx?'done':i===dIdx?'cur':'')+'"></div>';
+  }).join('');
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+}
+document.getElementById('d-btn-listen').addEventListener('click', function() {
+  speakZh(drillWords[dIdx].zh, this);
+});
+document.getElementById('d-btn-mic').addEventListener('click', function() {
+  if (!SR) { document.getElementById('d-fb').textContent='⚠️ Safari ไม่รองรับ ใช้ Chrome บน Android'; document.getElementById('d-fb').className='d-feedback fail'; return; }
+  var mb=document.getElementById('d-btn-mic'), wave=document.getElementById('d-wave'), fb=document.getElementById('d-fb');
+  if (drillRec) { try{drillRec.stop();}catch(e){} drillRec=null; return; }
+  mb.classList.add('recording'); mb.textContent='⏹ หยุด';
+  wave.classList.add('active'); fb.className='d-feedback'; fb.textContent='🎤 กำลังฟัง...';
+  drillRec = new SR(); drillRec.lang='zh-CN'; drillRec.interimResults=false; drillRec.maxAlternatives=5;
+  drillRec.onresult=function(e){
+    var tgt=drillWords[dIdx].zh.replace(/\s/g,''), alts=[], ok=false;
+    for(var i=0;i<e.results[0].length;i++) alts.push(e.results[0][i].transcript.replace(/\s/g,''));
+    alts.forEach(function(a){if(a===tgt||a.indexOf(tgt)>=0||tgt.indexOf(a)>=0)ok=true;});
+    mb.classList.remove('recording'); mb.textContent='🎤 พูด'; wave.classList.remove('active'); drillRec=null;
+    fb.className='d-feedback '+(ok?'ok':'fail');
+    fb.textContent=ok?'✓ เยี่ยมมาก! 太棒了！':'ได้ยินว่า: "'+(alts[0]||'?')+'" — ลองอีกครั้ง';
+  };
+  drillRec.onerror=function(e){mb.classList.remove('recording');mb.textContent='🎤 พูด';wave.classList.remove('active');drillRec=null;fb.className='d-feedback fail';fb.textContent=e.error==='no-speech'?'⚠️ ไม่ได้ยิน ลองใหม่':'⚠️ '+e.error;};
+  drillRec.onend=function(){wave.classList.remove('active');drillRec=null;};
+  try{drillRec.start();}catch(e){showToast('ไม่สามารถเปิด Mic ได้');drillRec=null;}
+});
+document.getElementById('d-prev').addEventListener('click',function(){dIdx=(dIdx-1+drillWords.length)%drillWords.length;if(drillRec){try{drillRec.stop();}catch(e){}drillRec=null;}renderDrill();});
+document.getElementById('d-next').addEventListener('click',function(){dIdx=(dIdx+1)%drillWords.length;if(drillRec){try{drillRec.stop();}catch(e){}drillRec=null;}renderDrill();});
+renderDrill();
+
+// ── TONES ─────────────────────────────────────────────────────
+var toneList=document.getElementById('tone-list');
+toneData.forEach(function(t){
+  var card=document.createElement('div'); card.className='tone-card';
+  var left=document.createElement('div'); left.className='tone-left';
+  left.innerHTML='<div class="tone-sym">'+t.sym+'</div><div class="tone-num">'+t.num+'</div>';
+  var right=document.createElement('div'); right.className='tone-right';
+  right.innerHTML='<div class="tone-zh">'+t.zh+'</div><div class="tone-th">'+t.th+'</div><div class="tone-desc">'+t.desc+'</div>';
+  var btn=document.createElement('button'); btn.className='tone-play'; btn.textContent='▶';
+  (function(text,b){btn.addEventListener('click',function(){speakZh(text,b);});})(t.tts,btn);
+  card.appendChild(left); card.appendChild(right); card.appendChild(btn);
+  toneList.appendChild(card);
+});
+
+// ── NAV ───────────────────────────────────────────────────────
+function showSec(name){
+  document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active');});
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('sec-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  document.getElementById('page').scrollTop=0;
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  if(activeRec){try{activeRec.stop();}catch(e){}activeRec=null;}
+  if(drillRec){try{drillRec.stop();}catch(e){}drillRec=null;}
+}
+document.getElementById('nav-phrases').addEventListener('click',function(){showSec('phrases');});
+document.getElementById('nav-drill').addEventListener('click',function(){showSec('drill');});
+document.getElementById('nav-tones').addEventListener('click',function(){showSec('tones');});
+
+function showToast(msg){var el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(function(){el.classList.remove('show');},2500);}
+</script>
+</body>
+</html>
